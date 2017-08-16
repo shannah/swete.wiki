@@ -1,0 +1,128 @@
+SWeTE works very well with dynamic content.  When a visitor requests a page, SWeTE will load the page content from the original site, and it will replace any translated strings with matches in the translation memory before returning the translated page to the visitor.  One limitation of this approach is that it leaves a window between the time that a change is made to the original site, and the time when a translation is ready for the change.  In the mean time it may display the changed paragraph untranslated (in the original language).
+
+One solution to this problem is to mark sections of your pages with the `data-swete-static` HTML attribute, and produce snapshots of your pages when they are in a translated state.  This ensures that users will see the previous snapshot of that section until a new snapshot is created.
+
+== Example Page
+
+[source,html]
+----
+<!doctype html>
+<html>
+<head><title>Hello</title></head>
+<body>
+    <p>Hello World</p>
+</body>
+</html>
+----
+
+When this page is loaded by SWeTE, it will load the string "Hello World" into the translation memory and queue it for translation.
+
+If we translate "Hello World" to "Bonjour le monde", then our translated page would be rendered as:
+
+[source,html]
+----
+<!doctype html>
+<html>
+<head><title>Bonjour</title></head>
+<body>
+    <p>Bonjour le monde</p>
+</body>
+</html>
+----
+
+This is great.  But now, suppose our English editors decide to change "Hello World" to "Hello to the World".  Since this phrase hasn't been translated, that phrase would be passed through SWeTE without translation.  So, for a period of time, the translated page would become:
+
+[source,html]
+----
+<!doctype html>
+<html>
+<head><title>Hello</title></head>
+<body>
+    <p>Hello to the World</p>
+</body>
+</html>
+----
+
+This is a problem.  Let's rewind to the first version of the page, and see how we could have avoided this problem.  We're going to make one small change:  We'll add the `data-swete-static="1"` attribute to our `<html>` tag as follows:
+
+[source,html]
+----
+<!doctype html>
+<html data-swete-static="1" id="root">
+<head><title>Hello</title></head>
+<body>
+    <p>Hello World</p>
+</body>
+</html>
+----
+
+IMPORTANT: Currently the `data-swete-static` tag must be accompanied by a unique `id` attribute in the same tag.  This is used to look up the corresponding tag in the snapshot page.
+
+This change tells SWeTE that the contents of the `<html>` tag are static and should be replaced with the most recent snapshot of the page, if one exists.  If there is no active snapshot or the current snapshot doesn't include this page, then this change will not change our outcome at all. In order for this to be useful, we need to create a snapshot.
+
+=== Creating a Snapshot
+
+Now, let's proceed to the next state, where we had a fully-translated version of the page, as shown below:
+
+[source,html]
+----
+<!doctype html>
+<html data-swete-static="1" id="root">
+<head><title>Bonjour</title></head>
+<body>
+    <p>Bonjour le monde</p>
+</body>
+</html>
+----
+
+The translation looks good, so let's create a snapshot.  If you visit the site details in the SWeTE administration console, you'll see a "Snapshots" tab.  Click on this tab, the press the "New snapshot" button.
+
+In the text area, paste a list of all of the pages that you want to include in this snapshot.  One page per line.  E.g:
+
+----
+hello.html
+contact.html
+blog/how-to-do-stuff.html
+... etc...
+----
+
+Save the form.  This will return you to the snapshots listings for the site.  **At this point, the snapshot is not yet active**.  Click on the snapshot from the list.  This will show you the details of the snapshot.  If there are a lot of pages in the snapshot you can watch on this page as it crawls through them and saves a snapshot for each.  Once that is complete (and assuming it doesn't say "Failed" for any of the pages' snapshots), you can click the "Make Active" button.  This will activate the snapshot.
+
+=== The Results
+
+Now, when we change the English page to say "Hello to the World", our original page will still be returned with the "Bonjour le monde" translation.  This is because SWeTE has pulled the contents of the `<html>` tag from our snapshot and returned that instead.
+
+== Mixing Static and Dynamic Content
+
+The "Hello World" example above was the simplest of all examples.  We treat the entire page as a completely static page.  But, in many cases, your page may consist of both static and dynamic content.  You can mix and match static and dynamic content easily within a page.  E.g.:
+
+[source,html]
+----
+<div data-swete-static="1" id="section1">
+   This is some static content
+</div>
+<div>
+    The current time is 9:55PM
+</div>
+<div data-swete-static="1" id="section2">
+    Some more static content
+</div>
+----
+
+In the above example, the first and third divs are static, and would have their content pulled from the active snapshot, while the second tag is dynamic.  
+
+IMPORTANT:  The default mode for SWeTE is always dynamic.  You must explicitly mark sections as static to have them treated as such.
+
+== Nesting Dynamic Content inside Static Content
+
+It is also possible to next dynamic content inside static content.  E.g.:
+
+[source,html]
+----
+<div data-swete-static="1" id="section1">
+    <p>This is some static content <span data-swete-static="0" id="time-of-day">written at 10:55PM</span></p>
+</div>
+----
+
+You can use multiple levels of nesting also:  dynamic, inside static, inside dynamic, etc...
+
