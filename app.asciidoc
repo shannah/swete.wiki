@@ -176,3 +176,10 @@ Then click the "Translate" button to access the translation form.
 
 image::img/translation-form.jpg[Translation form]
 
+=== Step 3: Update the Snapshot
+
+Once the page is translated, you should rescan the page for changes to verify that all of the translations are indeed complete.  If there are no remaining untranslated strings, then the page should be marked as "Complete".
+
+You can then update the snapshot by pressing the "Update" button in the snapshot panel.
+
+image::img/snapshot-page-details.jpg[Snapshot page details]
